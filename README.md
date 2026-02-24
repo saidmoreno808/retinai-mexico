@@ -1,182 +1,199 @@
-# 🏥 RetinAI México v2
+# RetinAI México v2
 
-## Sistema de Tamizaje Multimodal y Auditoría Clínica de ECNT con MedGemma
+## Multimodal NCD Screening and Clinical Audit System with MedGemma
 
-> Sistema agéntico de 3 capas para primer nivel de atención en México.
+> A 3-layer agentic system for primary care in Mexico.
 > **MedGemma Competition 2026** | Apache 2.0 | Said Moreno
 
-[![HuggingFace Space](https://img.shields.io/badge/🤗%20Demo-HuggingFace%20Spaces-blue)](https://huggingface.co/spaces/saidmoreno/retinai-mexico)
-[![Modelo](https://img.shields.io/badge/🤗%20Modelo-retinai--medgemma--dr--mexico-green)](https://huggingface.co/saidmoreno/retinai-medgemma-dr-mexico)
+[![HF Space](https://img.shields.io/badge/🤗%20Demo-HuggingFace%20Spaces-blue)](https://huggingface.co/spaces/808Tecnologia/retinai-mexico)
+[![Model](https://img.shields.io/badge/🤗%20Model-retinai--medgemma--r2-green)](https://huggingface.co/808Tecnologia/retinai-medgemma-r2-checkpoint)
 [![License](https://img.shields.io/badge/License-Apache%202.0-orange)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11+-blue)](pyproject.toml)
+[![Tests](https://img.shields.io/badge/Tests-174%20passing-brightgreen)](#testing)
 
 ---
 
-## 🎯 ¿Qué hace este sistema?
+## What does this system do?
 
-| Capa | Función | Modelos |
-|------|---------|---------|
-| **1. Visión** | Clasificación de retinopatía diabética (ICDR 0-4) + Rx tórax | MedGemma 4B + MedSigLIP |
-| **2. Documentación** | Transcripción y estructuración de notas NOM-004 | MedASR + MedGemma 4B |
-| **3. Auditoría** | Verificación GPC + FHIR R4 | MedGemma 27B + determinístico |
+| Layer | Function | Models |
+|-------|----------|--------|
+| **1. Vision** | Diabetic retinopathy grading (ICDR 0–4) + chest X-ray | MedGemma 4B (QLoRA) + MedSigLIP |
+| **2. Documentation** | Consultation transcription + structured NOM-004 clinical note | MedASR + MedGemma 4B |
+| **3. Audit** | CPG verification + FHIR R4 referral bundle | MedGemma 27B + deterministic engine |
 
-**Demo interactivo**: [huggingface.co/spaces/saidmoreno/retinai-mexico](https://huggingface.co/spaces/saidmoreno/retinai-mexico)
+**Live demo**: [huggingface.co/spaces/808Tecnologia/retinai-mexico](https://huggingface.co/spaces/808Tecnologia/retinai-mexico)
 
 ---
 
-## 🚀 Setup Rápido
+## Results
+
+| Metric | Zero-Shot (base) | R1 (1.3 epochs) | **R2 (3 epochs)** |
+|--------|-----------------|-----------------|-------------------|
+| Quadratic Weighted Kappa | ~0.62 | 0.8369 | **0.9002** |
+| QWK + threshold optimization | — | — | **0.9112** |
+| Overall Accuracy | ~60% | 78.5% | **79.0%** |
+| Grade 0 sensitivity (No DR) | — | — | **97.8%** |
+| Urgent sensitivity (grade ≥3) | — | — | **83.7%** |
+
+Evaluated on APTOS 2019 validation set (367 images, stratified, TTA 4×).
+Full per-grade breakdown with clinical analysis: [`docs/writeup.md`](docs/writeup.md).
+
+---
+
+## Quick Setup
 
 ```bash
-# 1. Clonar el repositorio
-git clone https://github.com/saidmoreno/retinai-mexico
+# 1. Clone the repository
+git clone https://github.com/saidmoreno808/retinai-mexico
 cd retinai-mexico
 
-# 2. Instalar uv (gestor de dependencias)
+# 2. Install uv (dependency manager)
 pip install uv
 
-# 3. Sincronizar dependencias
+# 3. Sync dependencies
 uv sync
 
-# 4. Configurar variables de entorno
+# 4. Configure environment variables
 cp .env.example .env
-# Editar .env con tu HF_TOKEN y credenciales
+# Edit .env and set HF_TOKEN (read access for MedGemma)
 
-# 5. Verificar GPU
+# 5. Verify GPU
 python scripts/check_gpu.py
 ```
 
 ---
 
-## 📂 Estructura del Proyecto
+## Project Structure
 
 ```
 retinai-mexico/
-├── spaces/                  # 🤗 HuggingFace Space
-│   ├── app.py               # App Gradio (4 tabs clínicos)
-│   ├── requirements.txt     # Dependencias del Space
-│   └── README.md            # Metadata YAML del Space
 ├── src/
-│   ├── agents/              # Grafo LangGraph (9 nodos clínicos)
-│   ├── mcp/                 # Servidores MCP (auditoría, GPC)
-│   ├── compliance/          # NOM-004, LFPDPPP, FHIR R4
-│   ├── models/              # MedGemma, MedSigLIP, MedASR
-│   ├── evaluation/          # Métricas clínicas + fairness
+│   ├── agents/              # LangGraph graph (10 clinical nodes)
+│   ├── mcp/                 # FastMCP servers (clinical audit, CPG)
+│   ├── compliance/          # NOM-004, LFPDPPP/ARCO, FHIR R4
+│   ├── models/              # MedGemma, MedSigLIP, MedASR, QLoRA
+│   ├── evaluation/          # Clinical metrics + fairness (5 dimensions)
 │   └── preprocessing/       # Ben Graham, quality checker
-├── edge/                    # Cuantización INT4, offline-first
-├── app/                     # App Gradio completa (local)
-├── notebooks/kaggle/        # Notebooks de Kaggle (fine-tuning)
-├── scripts/
-│   ├── deploy_to_hf.py      # 🚀 Deploy maestro (modelo + Space)
-│   ├── upload_model_to_hub.py
-│   ├── create_hf_space.py
-│   └── export_kaggle_checkpoint.py
+├── app/
+│   ├── api.py               # FastAPI backend (serves React SPA + REST)
+│   └── gradio_app.py        # Standalone Gradio demo (5 tabs)
+├── frontend/                # React + Vite + Tailwind PWA
+├── edge/                    # INT4 quantization, offline-first, LiteRT
+├── spaces/                  # HuggingFace Space (Docker, React + FastAPI)
+├── notebooks/kaggle/
+│   └── 07_medgemma_qlora_checkpoint.ipynb  # Fine-tuning (QWK=0.9002)
 ├── docs/
-│   └── writeup.md           # Writeup 3 páginas (competencia)
-└── tests/                   # Tests unitarios y E2E
+│   ├── writeup.md           # 3-page competition writeup
+│   └── video_script.md      # 3-minute video script
+├── results/
+│   └── benchmark_r2_official.json          # Official R2 benchmark results
+└── tests/                   # 174 unit + integration tests
 ```
 
 ---
 
-## 🤗 Despliegue en HuggingFace
+## Fine-Tuned Model
 
-### Paso 1: Configurar `.env`
+The model is available on HuggingFace Hub:
 
-```bash
-cp .env.example .env
-# Editar con:
-# HF_TOKEN=hf_xxx
-# HF_USERNAME=tu_usuario
-# HF_MODEL_REPO=tu_usuario/retinai-medgemma-dr-mexico
-# HF_SPACE_REPO=tu_usuario/retinai-mexico
+```
+808Tecnologia/retinai-medgemma-r2-checkpoint
 ```
 
-### Paso 2: Subir modelo desde Kaggle
+QLoRA adapters (47.7 MB) on top of `google/medgemma-1.5-4b-it`.
 
 ```python
-# En el último cell de tu notebook Kaggle:
-import os
-from kaggle_secrets import UserSecretsClient
-secrets = UserSecretsClient()
-os.environ["HF_TOKEN"] = secrets.get_secret("HF_TOKEN")
-os.environ["HF_MODEL_REPO"] = "tu_usuario/retinai-medgemma-dr-mexico"
+from transformers import AutoProcessor, Gemma3ForConditionalGeneration
+from peft import PeftModel
+import torch
 
-exec(open("scripts/export_kaggle_checkpoint.py").read())
-export_best_checkpoint()
+BASE = "google/medgemma-1.5-4b-it"
+ADAPTER = "808Tecnologia/retinai-medgemma-r2-checkpoint"
+
+processor = AutoProcessor.from_pretrained(BASE, use_fast=True)
+base = Gemma3ForConditionalGeneration.from_pretrained(
+    BASE, dtype=torch.bfloat16, device_map="auto"  # bfloat16 required — FP16 overflows Gemma3 weights
+)
+model = PeftModel.from_pretrained(base, ADAPTER, is_trainable=False)
+model.eval()
 ```
 
-### Paso 3: Crear el Space
-
-```bash
-# Deploy completo (modelo + Space) en un comando:
-python scripts/deploy_to_hf.py --all
-
-# Solo el Space (si ya tienes el modelo):
-python scripts/deploy_to_hf.py --create_space
-
-# Guía para grabar el video:
-python scripts/deploy_to_hf.py --video_guide
-```
+> **Important**: always load with `dtype=torch.bfloat16`. FP16 causes weight overflow in Gemma3.
 
 ---
 
-## 📊 Resultados
-
-| Métrica | Zero-Shot | Fine-Tuned (QLoRA) |
-|---------|-----------|-------------------|
-| Quadratic Weighted Kappa | 0.61 | **0.83** |
-| Accuracy global | 62% | **84%** |
-| Sensibilidad RD severa | 71% | **92%** |
-| Latencia (T4 GPU) | 3.2s | **1.8s** |
-
----
-
-## 🔧 Ejecutar Demo Local
+## Run Local Demo
 
 ```bash
-# App Gradio (usa modelos reales si están descargados)
-python app/gradio_app.py
-# → http://localhost:7860
+# FastAPI + React SPA (full demo)
+python app/api.py
+# → http://localhost:8080
 
-# App del Space (versión CPU-friendly)
+# Standalone Gradio demo (CPU-friendly, 5 tabs)
 python spaces/app.py
 # → http://localhost:7860
+
+# Docker (full stack)
+docker compose up
 ```
 
 ---
 
-## 🧪 Tests
+## Agentic Pipeline
+
+The LangGraph graph (`src/agents/clinical_graph.py`) orchestrates 10 nodes with shared state persisted in SQLite for offline-first operation:
+
+```
+START → validate_patient → [analyze_images ∥ transcribe_audio]
+      → structure_note → triage → audit_note
+      → (fail, attempts < 3) → fix_note → audit_note
+      → (fail, 3 attempts)   → human_review → END
+      → (pass)               → generate_referral → END
+```
+
+The MCP server (`src/mcp/clinical_audit_mcp.py`) exposes 5 clinical tools via FastMCP: NOM-004 compliance check, GPC recommendation, FHIR R4 generation, prescription validation, ICD-10 lookup.
+
+---
+
+## Testing
 
 ```bash
-# Tests unitarios (sin GPU)
+# Unit tests (no GPU required)
 pytest tests/ -v -m "not slow"
 
-# Tests con GPU
+# All tests (includes SigLIP integration, requires model download)
 pytest tests/ -v
 ```
 
----
-
-## 🌎 Contexto México
-
-- **14.6M** diabéticos en México (IDF Atlas 2023)
-- **39%** cumplimiento con GPC de diabetes (INSP 2024)
-- **~500K** casos de ceguera prevenible por año en LATAM
-- **Recorte -11%** al presupuesto de salud 2024-2025
+174/174 passing (2 skipped: Streamlit not installed; 1 @slow: SigLIP 3.3 GB).
 
 ---
 
-## 📋 Compliance Normativo
+## Mexico Context
 
-- **NOM-004-SSA3-2012**: Expediente clínico electrónico
-- **NOM-024-SSA3-2012**: Sistemas de información en salud
-- **LFPDPPP**: Protección de datos personales
-- **FHIR R4 (HL7)**: Interoperabilidad para referencia a especialistas
-- **GPC CENETEC**: Diabetes, hipertensión, retinopatía diabética
+- **14.6M** diabetics in Mexico (IDF Atlas 2023)
+- **Only 39%** receive the recommended annual DR screening (INSP 2024)
+- **~500,000** undetected DR cases per year
+- **-11% budget cut** to healthcare 2024–2025
+
+RetinAI México addresses the screening gap at primary care level (IMSS, ISSSTE, SSA) with a system designed for offline-first operation in rural areas with intermittent connectivity.
 
 ---
 
-## 📄 Licencia
+## Regulatory Compliance
+
+| Standard | Description |
+|----------|-------------|
+| **NOM-004-SSA3-2012** | Electronic clinical record (12 mandatory fields) |
+| **NOM-024-SSA3-2012** | Health information systems (CLUES, LOINC) |
+| **LFPDPPP / ARCO** | Personal data protection, AES-256-GCM encryption |
+| **FHIR R4 (HL7)** | Interoperable referral bundles (CURP as identifier) |
+| **GPC CENETEC** | Clinical practice guidelines: DM2, HTN, DR, CKD, obesity |
+
+---
+
+## License
 
 Apache 2.0 — Said Moreno, 2026
 
-⚠️ *Herramienta de apoyo diagnóstico. La decisión clínica corresponde al médico tratante.*
+> Diagnostic support tool only. Final clinical decisions are the responsibility of the treating physician.
