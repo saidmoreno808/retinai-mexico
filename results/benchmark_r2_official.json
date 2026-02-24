@@ -1,0 +1,92 @@
+{
+  "checkpoint": "808Tecnologia/retinai-medgemma-r2-checkpoint",
+  "base_model": "google/medgemma-1.5-4b-it",
+  "n_val": 367,
+  "tta_n": 4,
+  "qwk_argmax_tta": 0.9002,
+  "qwk_threshold_opt": 0.9112,
+  "accuracy_argmax_tta": 0.7902,
+  "accuracy_threshold_opt": 0.7875,
+  "optimal_thresholds": [
+    0.5285,
+    1.4362,
+    2.6417,
+    3.4159
+  ],
+  "elapsed_minutes": 116.62,
+  "per_grade": {
+    "0": {
+      "n_real": 181,
+      "n_pred": 177,
+      "recall": 0.9779,
+      "precision": 1.0,
+      "f1": 0.9888
+    },
+    "1": {
+      "n_real": 37,
+      "n_pred": 42,
+      "recall": 0.7297,
+      "precision": 0.6429,
+      "f1": 0.6835
+    },
+    "2": {
+      "n_real": 100,
+      "n_pred": 76,
+      "recall": 0.59,
+      "precision": 0.7763,
+      "f1": 0.6705
+    },
+    "3": {
+      "n_real": 19,
+      "n_pred": 54,
+      "recall": 0.7368,
+      "precision": 0.2593,
+      "f1": 0.3836
+    },
+    "4": {
+      "n_real": 30,
+      "n_pred": 18,
+      "recall": 0.4333,
+      "precision": 0.7222,
+      "f1": 0.5417
+    }
+  },
+  "confusion_matrix": [
+    [
+      177,
+      2,
+      0,
+      1,
+      1
+    ],
+    [
+      0,
+      27,
+      9,
+      1,
+      0
+    ],
+    [
+      0,
+      13,
+      59,
+      26,
+      2
+    ],
+    [
+      0,
+      0,
+      3,
+      14,
+      2
+    ],
+    [
+      0,
+      0,
+      5,
+      12,
+      13
+    ]
+  ],
+  "timestamp": "2026-02-24T06:17:41.163666"
+}

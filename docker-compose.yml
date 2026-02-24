@@ -1,0 +1,197 @@
+name: retinai-mexico
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RetinAI México v2 — Docker Compose
+#
+# Servicios:
+#   gradio     — Demo Gradio (tamizaje + auditoría NOM-004 + pipeline)
+#   streamlit  — Dashboard de auditoría clínica
+#   mcp-audit  — Servidor FastMCP de auditoría NOM-004
+#   mcp-gpc    — Servidor FastMCP de GPCs CENETEC
+#
+# Uso rápido:
+#   docker compose up gradio         # Solo demo Gradio
+#   docker compose up                # Todos los servicios
+#   docker compose up --build        # Rebuild forzado
+#
+# Requisitos:
+#   - Docker 24+ con BuildKit
+#   - NVIDIA Container Toolkit (para GPU) — opcional, cae en CPU si no hay
+#   - .env con HF_TOKEN, GOOGLE_API_KEY
+#
+# Volúmenes:
+#   ./models   → modelos descargados localmente (no se incluyen en imagen)
+#   ./data     → datos procesados y FHIR
+#   ./logs     → logs de auditoría (audit_log.jsonl)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Base image compartida (build una vez, usada por todos los servicios) ──
+  base: &base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: retinai-mexico:latest
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - DATA_ENCRYPTION_KEY=${DATA_ENCRYPTION_KEY:-}
+      - PYTHONPATH=/app
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./models:/app/models:ro           # Modelos read-only (grandes, no en imagen)
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - retinai-net
+
+  # ── Gradio Demo App ────────────────────────────────────────────────────────
+  gradio:
+    <<: *base
+    container_name: retinai-gradio
+    command: python app/gradio_app.py
+    ports:
+      - "7860:7860"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - DATA_ENCRYPTION_KEY=${DATA_ENCRYPTION_KEY:-}
+      - PYTHONPATH=/app
+      - GRADIO_SERVER_NAME=0.0.0.0
+      - GRADIO_SERVER_PORT=7860
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7860/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    profiles:
+      - full
+      - demo
+
+  # ── Streamlit Dashboard ────────────────────────────────────────────────────
+  streamlit:
+    <<: *base
+    container_name: retinai-streamlit
+    command: >
+      streamlit run app/streamlit_app.py
+        --server.address=0.0.0.0
+        --server.port=8501
+        --server.headless=true
+        --browser.gatherUsageStats=false
+    ports:
+      - "8501:8501"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - PYTHONPATH=/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    profiles:
+      - full
+      - dashboard
+
+  # ── FastMCP Auditoría Clínica ──────────────────────────────────────────────
+  mcp-audit:
+    <<: *base
+    container_name: retinai-mcp-audit
+    command: python -m src.mcp.clinical_audit_mcp
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    profiles:
+      - full
+      - mcp
+
+  # ── FastMCP GPCs CENETEC ───────────────────────────────────────────────────
+  mcp-gpc:
+    <<: *base
+    container_name: retinai-mcp-gpc
+    command: python -m src.mcp.gpc_mcp
+    ports:
+      - "8001:8001"
+    environment:
+      - PYTHONPATH=/app
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8001
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    profiles:
+      - full
+      - mcp
+
+  # ── FastAPI + React Frontend ───────────────────────────────────────────────
+  frontend:
+    <<: *base
+    container_name: retinai-frontend
+    command: python app/api.py
+    ports:
+      - "8080:8080"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - PYTHONPATH=/app
+      - PORT=8080
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+    profiles:
+      - full
+      - demo
+      - frontend
+
+  # ── Tests (ejecutar y salir) ───────────────────────────────────────────────
+  tests:
+    <<: *base
+    container_name: retinai-tests
+    command: >
+      python -m pytest tests/ -v
+        --tb=short
+        -m "not slow"
+        --no-header
+    environment:
+      - PYTHONPATH=/app
+    restart: "no"
+    profiles:
+      - test
+
+networks:
+  retinai-net:
+    driver: bridge
+
+volumes:
+  models:
+    driver: local
+  data:
+    driver: local
+  logs:
+    driver: local

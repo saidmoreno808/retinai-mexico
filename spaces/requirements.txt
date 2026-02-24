@@ -1,0 +1,25 @@
+# RetinAI México v2 — HuggingFace Space Requirements
+# Gradio SDK — carga modelos desde HF Hub al iniciar
+
+# ── Core Inference ────────────────────────────────────────────
+torch>=2.4.0
+torchvision>=0.19.0
+transformers>=4.50.0
+accelerate>=0.34.0
+peft>=0.13.0
+bitsandbytes>=0.43.0
+
+# ── Imagen / preprocesamiento ─────────────────────────────────
+pillow>=10.0.0
+numpy>=1.26.0
+opencv-python-headless>=4.10.0
+
+# ── App ──────────────────────────────────────────────────────
+gradio>=5.0.0
+
+# ── Visualización ────────────────────────────────────────────
+plotly>=5.22.0
+
+# ── Compliance / utils ───────────────────────────────────────
+scikit-learn>=1.5.0
+python-dotenv>=1.0.0

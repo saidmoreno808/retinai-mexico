@@ -1,0 +1,77 @@
+# ==============================================================
+# RetinAI México v2 — .gitignore
+# ==============================================================
+
+# ---- Modelos (demasiado grandes para git) ----
+models/
+*.bin
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+
+# ---- Datos sensibles / pesados ----
+.env
+data/raw/
+clinical_states.db
+retinai_local.db
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ---- Node.js / Frontend ----
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ---- Archivos temporales de testing ----
+test_retina.png
+*.tmp
+
+# ---- uv ----
+.python-version
+
+# ---- Testing ----
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# ---- IDE ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
+
+# ---- Kaggle outputs locales ----
+*.zip
+
+# ---- Archivos internos / no necesarios para reproducibilidad ----
+.claude/
+CLAUDE.md
+claude_desktop_config.json
+fix_02b.py
+patch_02b_benchmark.py
+verify_02b.py
+verify_02b_v2.py
+pipeline_v2_retinai_mexico_enriched.md
+results/screenshots/

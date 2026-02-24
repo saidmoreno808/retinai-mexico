@@ -1,0 +1,80 @@
+[project]
+name = "retinai-mexico"
+version = "2.0.0"
+description = "Sistema de Triaje Multimodal y Auditoría Clínica de ECNT con MedGemma para México"
+requires-python = ">=3.11"
+authors = [{ name = "Said Moreno" }]
+
+dependencies = [
+    # Core ML
+    "torch>=2.4.0",
+    "transformers>=4.45.0",
+    "accelerate>=0.34.0",
+    "bitsandbytes>=0.43.0",
+    "peft>=0.13.0",
+    "datasets>=3.0.0",
+    "evaluate>=0.4.0",
+
+    # Agentic Architecture
+    "langgraph>=0.2.0",
+    "langchain-core>=0.3.0",
+    "langchain-google-genai>=2.0.0",
+
+    # MCP Server
+    "fastmcp>=0.1.0",
+
+    # Medical Standards
+    "fhir.resources>=7.0.0",
+
+    # Audio
+    "librosa>=0.10.0",
+    "soundfile>=0.12.0",
+
+    # App
+    "gradio>=4.40.0",
+    "streamlit>=1.38.0",
+
+    # Edge
+    "optimum>=1.21.0",
+    "onnxruntime>=1.19.0",
+
+    # Data & Utils
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.5.0",
+    "pillow>=10.0.0",
+    "matplotlib>=3.9.0",
+    "seaborn>=0.13.0",
+    "tqdm>=4.66.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+    "mypy>=1.11.0",
+    "ipykernel>=6.29.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.pytest.ini_options]
+markers = [
+    "slow: tests que requieren GPU o >4GB RAM (omitidos por defecto)",
+]
+addopts = "-m 'not slow'"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
